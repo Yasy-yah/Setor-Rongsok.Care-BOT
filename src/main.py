@@ -12,6 +12,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Halo! Selamat datang di Rongsok Care Bot PKK RT 02 RW 13. 👋\n"
         "Sistem siap digunakan."
+        reply_markup=menu_utama()
     )
 
 if __name__ == '__main__':
