@@ -1,13 +1,10 @@
-.env
-__pycache__/
-*.pyc
-venv/
-.venv/.env
+﻿.env
 *.env
 __pycache__/
 *.py[cod]
-.venv/
+*.pyc
 venv/
+.venv/
 data/*.db
 data/*.sqlite*
 *.db-journal
