@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
-from menu import menu_utama
+from src.menu import menu_utama
 
 # Memuat token dari file .env
 load_dotenv()
