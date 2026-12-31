@@ -39,7 +39,7 @@ Melalui Rongsok Care Bot, diharapkan proses pencatatan menjadi lebih praktis, te
 | Teknologi | Kegunaan |
 |---|---|
 | Python | Bahasa pemrograman |
-| python-telegram-bot | Mengembangkan Telegram Bot |
+| pyTelegramBotAPI | Mengembangkan Telegram Bot |
 | SQLite | Database penyimpanan data |
 | python-dotenv | Mengelola konfigurasi token |
 | Git & GitHub | Version control dan kolaborasi |

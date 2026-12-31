@@ -116,6 +116,18 @@ def lihat_harga(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     conn = koneksi_database()
     try:
         cur = conn.cursor()
+
+        # Isi kategori dasar otomatis jika tabel masih kosong
+        cur.execute("SELECT COUNT(*) FROM kategori")
+        if cur.fetchone()[0] == 0:
+            kategori_awal = ["Plastik", "Botol Plastik", "Kardus", "Dupleks", "Barang elektronik", "Atom","Kertas", "Besi"]
+            for nama_kat in kategori_awal:
+                cur.execute(
+                    "INSERT OR IGNORE INTO kategori (nama_kategori) VALUES (?)",
+                    (nama_kat,),
+                )
+            conn.commit()
+
         cur.execute(
             """
             SELECT k.id_kategori, k.nama_kategori, h.harga_per_kg
@@ -144,7 +156,6 @@ def lihat_harga(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
         lines.append(f"{id_kat}. {nama} — {label}")
     bot.reply_to(message, "\n".join(lines))
 
-
 def kelola_harga(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     """
     Simpan harga baru untuk transaksi berikutnya (riwayat tersimpan).
@@ -163,7 +174,7 @@ def kelola_harga(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
 
     try:
         id_kategori = int(parts[1])
-        harga_baru = int(parts[2])
+        harga_baru = int(parts[2].replace(".","").replace(",",""))
     except ValueError:
         bot.reply_to(message, "ID kategori dan harga harus berupa angka bulat.")
         return
@@ -193,6 +204,39 @@ def kelola_harga(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
         "untuk transaksi berikutnya (setoran lama tidak berubah).",
     )
 
+def tambah_kategori(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
+    """Menambahkan kategori rongsok baru. Format: /tambah_kategori <nama_kategori>"""
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        bot.reply_to(
+            message,
+            "Format salah. Gunakan: `/tambah_kategori <nama_kategori>`",
+            parse_mode="Markdown",
+        )
+        return
+
+    nama_kategori = parts[1].strip().title()
+    conn = koneksi_database()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT OR IGNORE INTO kategori (nama_kategori) VALUES (?)",
+            (nama_kategori,),
+        )
+        if cur.rowcount == 0:
+            bot.reply_to(message, f"Kategori '{nama_kategori}' sudah ada di daftar.")
+            return
+        id_baru = cur.lastrowid
+        conn.commit()
+    finally:
+        conn.close()
+
+    bot.reply_to(
+        message,
+        f"✅ Kategori *{nama_kategori}* berhasil ditambahkan dengan ID: *#{id_baru}*.\n"
+        f"Atur harganya dengan: `/ubah_harga {id_baru} <harga_per_kg>`",
+        parse_mode="Markdown",
+    )
 
 def lihat_tabungan(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     """Lihat saldo penyetor berdasarkan ID penyetor. Format: /saldo <id_penyetor>"""

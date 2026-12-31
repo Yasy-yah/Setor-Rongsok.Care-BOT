@@ -1,88 +1,17 @@
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telebot import types
 
 def menu_utama():
     """
     Menampilkan tombol menu utama Rongsok Care Bot.
     """
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    markup.add(
+        types.InlineKeyboardButton("👥 Data Penyetor", callback_data="data_penyetor"),
+        types.InlineKeyboardButton("♻️ Catat Setoran", callback_data="catat_setoran"),
+        types.InlineKeyboardButton("📋 Riwayat Setoran", callback_data="riwayat_setoran"),
+        types.InlineKeyboardButton("💰 Informasi Tabungan", callback_data="informasi_tabungan"),
+        types.InlineKeyboardButton("🏷️ Daftar Harga", callback_data="daftar_harga"),
+        types.InlineKeyboardButton("❓ Bantuan", callback_data="bantuan")
+    )
+    return markup
 
-    keyboard = [
-        [
-            InlineKeyboardButton(
-                "👥 Data Penyetor",
-                callback_data="data_penyetor"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "♻️ Catat Setoran",
-                callback_data="catat_setoran"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📋 Riwayat Setoran",
-                callback_data="riwayat_setoran"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "💰 Informasi Tabungan",
-                callback_data="informasi_tabungan"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "❓ Bantuan",
-                callback_data="bantuan"
-            )
-        ]
-    ]
-
-    return InlineKeyboardMarkup(keyboard)
-
-
-def menu_admin():
-    """
-    Menampilkan tombol menu khusus admin atau petugas.
-    """
-
-    keyboard = [
-        [
-            InlineKeyboardButton(
-                "👥 Kelola Data Penyetor",
-                callback_data="data_penyetor"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "♻️ Catat Setoran",
-                callback_data="catat_setoran"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "💸 Catat Penarikan",
-                callback_data="catat_penarikan"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "🏷️ Kelola Harga Rongsok",
-                callback_data="kelola_harga"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📊 Laporan Tabungan",
-                callback_data="laporan_tabungan"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "⬅️ Kembali",
-                callback_data="menu_utama"
-            )
-        ]
-    ]
-
-    return InlineKeyboardMarkup(keyboard)
