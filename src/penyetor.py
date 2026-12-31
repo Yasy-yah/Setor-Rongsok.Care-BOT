@@ -1,16 +1,10 @@
 from __future__ import annotations
-
-
 import telebot
-
 
 try:
     from src.database import koneksi_database
 except ImportError:
     from database import koneksi_database  # type: ignore
-
-
-
 
 def tambah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     """
@@ -27,17 +21,14 @@ def tambah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> Non
         )
         return
 
-
     bagian = [b.strip() for b in teks.split("|")]
     nama = bagian[0]
     no_hp = bagian[1] if len(bagian) > 1 and bagian[1] else "-"
     alamat = bagian[2] if len(bagian) > 2 and bagian[2] else "-"
 
-
     if not nama:
         bot.reply_to(message, "Nama penyetor tidak boleh kosong.")
         return
-
 
     conn = koneksi_database()
     try:
@@ -58,9 +49,6 @@ def tambah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> Non
         parse_mode="Markdown",
     )
 
-
-
-
 def lihat_penyetor(bot: telebot.TeleBot, chat_id: int) -> None:
     """Menampilkan semua daftar penyetor beserta panduan perintahnya."""
     conn = koneksi_database()
@@ -71,13 +59,11 @@ def lihat_penyetor(bot: telebot.TeleBot, chat_id: int) -> None:
     finally:
         conn.close()
 
-
     if not rows:
         teks_daftar = "Belum ada data penyetor terdaftar."
     else:
         baris = [f"• #{id_p} — {nama} ({hp or '-'})" for id_p, nama, hp in rows]
         teks_daftar = "👥 Daftar Penyetor:\n" + "\n".join(baris)
-
 
     bot.send_message(
         chat_id,
@@ -90,16 +76,12 @@ def lihat_penyetor(bot: telebot.TeleBot, chat_id: int) -> None:
         parse_mode="Markdown",
     )
 
-
-
-
 def cari_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     """Mencari penyetor berdasarkan nama atau ID. Format: /cari_penyetor <kata_kunci>"""
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) < 2 or not parts[1].strip():
         bot.reply_to(message, "Format: /cari_penyetor <nama_atau_id>", parse_mode="Markdown")
         return
-
 
     kata_kunci = parts[1].strip()
     pola = f"%{kata_kunci}%"
@@ -119,20 +101,15 @@ def cari_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     finally:
         conn.close()
 
-
     if not rows:
         bot.reply_to(message, f"Penyetor dengan kata kunci '{kata_kunci}' tidak ditemukan.")
         return
-
 
     baris = [
         f"• #{id_p} — {nama} | HP: {hp or '-'} | Alamat: {almt or '-'}"
         for id_p, nama, hp, almt in rows
     ]
     bot.reply_to(message, "🔍 Hasil Pencarian Penyetor:\n" + "\n".join(baris), parse_mode="Markdown")
-
-
-
 
 def ubah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     """
@@ -142,7 +119,6 @@ def ubah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     teks = (message.text or "").replace("/ubah_penyetor", "", 1).strip()
     bagian = [b.strip() for b in teks.split("|")]
 
-
     if len(bagian) < 2 or not bagian[0].isdigit() or not bagian[1]:
         bot.reply_to(
             message,
@@ -151,12 +127,10 @@ def ubah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
         )
         return
 
-
     id_penyetor = int(bagian[0])
     nama_baru = bagian[1]
     no_hp = bagian[2] if len(bagian) > 2 and bagian[2] else "-"
     alamat = bagian[3] if len(bagian) > 3 and bagian[3] else "-"
-
 
     conn = koneksi_database()
     try:
@@ -176,11 +150,7 @@ def ubah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     finally:
         conn.close()
 
-
     bot.reply_to(message, f"✅ Data penyetor #{id_penyetor} berhasil diperbarui.", parse_mode="Markdown")
-
-
-
 
 def hapus_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     """Menghapus penyetor hanya jika belum memiliki riwayat transaksi."""
@@ -189,7 +159,6 @@ def hapus_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None
         bot.reply_to(message, "Format salah. Gunakan: /hapus_penyetor <id_penyetor>", parse_mode="Markdown")
         return
 
-
     id_penyetor = int(parts[1])
     conn = koneksi_database()
     try:
@@ -197,10 +166,8 @@ def hapus_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None
         cur.execute("SELECT 1 FROM setoran WHERE id_penyetor = ? LIMIT 1", (id_penyetor,))
         punya_setoran = cur.fetchone() is not None
 
-
         cur.execute("SELECT 1 FROM penarikan WHERE id_penyetor = ? LIMIT 1", (id_penyetor,))
         punya_penarikan = cur.fetchone() is not None
-
 
         if punya_setoran or punya_penarikan:
             bot.reply_to(
@@ -210,7 +177,6 @@ def hapus_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None
             )
             return
 
-
         cur.execute("DELETE FROM penyetor WHERE id_penyetor = ?", (id_penyetor,))
         conn.commit()
         if cur.rowcount == 0:
@@ -218,6 +184,5 @@ def hapus_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None
             return
     finally:
         conn.close()
-
 
     bot.reply_to(message, f"✅ Penyetor #{id_penyetor} berhasil dihapus.", parse_mode="Markdown")
