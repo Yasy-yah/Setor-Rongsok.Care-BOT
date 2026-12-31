@@ -1,90 +1,162 @@
-from typing import Any
-from src.database import koneksi_database
+from __future__ import annotations
 
 
-def tambah_penyetor(
-    id_penyetor: str,
-    nama: str,
-    alamat: str | None = None,
-    no_telepon: str | None = None,
-) -> dict[str, Any]:
-    """Menambah data warga penyetor baru dengan ID unik."""
-    id_bersih = id_penyetor.strip()
-    nama_bersih = nama.strip()
-    if not id_bersih or not nama_bersih:
-        return {"ok": False, "pesan": "ID penyetor dan nama wajib diisi."}
+import telebot
+
+
+try:
+    from src.database import koneksi_database
+except ImportError:
+    from database import koneksi_database  # type: ignore
+
+
+
+
+def tambah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
+    """
+    Menambah penyetor baru.
+    Format: /tambah_penyetor <nama>  ATAU  /tambah_penyetor <nama> | <no_hp> | <alamat>
+    """
+    teks = (message.text or "").replace("/tambah_penyetor", "", 1).strip()
+    if not teks:
+        bot.reply_to(
+            message,
+            "Format salah.\nGunakan: /tambah_penyetor <nama>\n"
+            "Atau lengkap: /tambah_penyetor <nama> | <no_hp> | <alamat>",
+            parse_mode="Markdown",
+        )
+        return
+
+
+    bagian = [b.strip() for b in teks.split("|")]
+    nama = bagian[0]
+    no_hp = bagian[1] if len(bagian) > 1 and bagian[1] else "-"
+    alamat = bagian[2] if len(bagian) > 2 and bagian[2] else "-"
+
+
+    if not nama:
+        bot.reply_to(message, "Nama penyetor tidak boleh kosong.")
+        return
+
 
     conn = koneksi_database()
     try:
         cur = conn.cursor()
         cur.execute(
-            "SELECT 1 FROM penyetor WHERE id_penyetor = ?",
-            (id_bersih,),
+            "INSERT INTO penyetor (nama, no_hp, alamat) VALUES (?, ?, ?)",
+            (nama, no_hp, alamat),
         )
-        if cur.fetchone():
-            return {"ok": False, "pesan": f"ID {id_bersih} sudah terdaftar."}
+        id_baru = cur.lastrowid
+        conn.commit()
+    finally:
+        conn.close()
 
+
+    bot.reply_to(
+        message,
+        f"✅ Penyetor {nama} berhasil ditambahkan dengan ID: #{id_baru}.",
+        parse_mode="Markdown",
+    )
+
+
+
+
+def lihat_penyetor(bot: telebot.TeleBot, chat_id: int) -> None:
+    """Menampilkan semua daftar penyetor beserta panduan perintahnya."""
+    conn = koneksi_database()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT id_penyetor, nama, no_hp FROM penyetor ORDER BY id_penyetor ASC")
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+
+
+    if not rows:
+        teks_daftar = "Belum ada data penyetor terdaftar."
+    else:
+        baris = [f"• #{id_p} — {nama} ({hp or '-'})" for id_p, nama, hp in rows]
+        teks_daftar = "👥 Daftar Penyetor:\n" + "\n".join(baris)
+
+
+    bot.send_message(
+        chat_id,
+        f"{teks_daftar}\n\n"
+        "📌 Kelola Data Penyetor:\n"
+        "• Tambah: /tambah_penyetor <nama>\n"
+        "• Cari: /cari_penyetor <nama>\n"
+        "• Ubah: /ubah_penyetor <id> | <nama> | <no_hp> | <alamat>\n"
+        "• Hapus: /hapus_penyetor <id>",
+        parse_mode="Markdown",
+    )
+
+
+
+
+def cari_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
+    """Mencari penyetor berdasarkan nama atau ID. Format: /cari_penyetor <kata_kunci>"""
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        bot.reply_to(message, "Format: /cari_penyetor <nama_atau_id>", parse_mode="Markdown")
+        return
+
+
+    kata_kunci = parts[1].strip()
+    pola = f"%{kata_kunci}%"
+    conn = koneksi_database()
+    try:
+        cur = conn.cursor()
         cur.execute(
             """
-            INSERT INTO penyetor (id_penyetor, nama, alamat, no_telepon)
-            VALUES (?, ?, ?, ?)
+            SELECT id_penyetor, nama, no_hp, alamat
+            FROM penyetor
+            WHERE nama LIKE ? OR CAST(id_penyetor AS TEXT) = ?
+            ORDER BY id_penyetor ASC
             """,
-            (id_bersih, nama_bersih, alamat, no_telepon),
+            (pola, kata_kunci),
         )
-        conn.commit()
-        return {"ok": True, "pesan": f"Penyetor {nama_bersih} ({id_bersih}) tersimpan."}
-    finally:
-        conn.close()
-
-
-def lihat_penyetor(kata_kunci: str | None = None) -> list[dict[str, Any]]:
-    """Menampilkan daftar penyetor (opsional filter nama/ID)."""
-    conn = koneksi_database()
-    try:
-        cur = conn.cursor()
-        if kata_kunci:
-            pola = f"%{kata_kunci.strip()}%"
-            cur.execute(
-                """
-                SELECT id_penyetor, nama, alamat, no_telepon
-                FROM penyetor
-                WHERE nama LIKE ? OR id_penyetor LIKE ?
-                ORDER BY nama ASC
-                """,
-                (pola, pola),
-            )
-        else:
-            cur.execute(
-                """
-                SELECT id_penyetor, nama, alamat, no_telepon
-                FROM penyetor
-                ORDER BY nama ASC
-                """
-            )
         rows = cur.fetchall()
-        return [
-            {
-                "id_penyetor": r[0],
-                "nama": r[1],
-                "alamat": r[2],
-                "no_telepon": r[3],
-            }
-            for r in rows
-        ]
     finally:
         conn.close()
 
 
-def ubah_penyetor(
-    id_penyetor: str,
-    nama: str,
-    alamat: str | None = None,
-    no_telepon: str | None = None,
-) -> dict[str, Any]:
-    """Mengubah data penyetor tanpa mengganti id_penyetor."""
-    nama_bersih = nama.strip()
-    if not nama_bersih:
-        return {"ok": False, "pesan": "Nama penyetor tidak boleh kosong."}
+    if not rows:
+        bot.reply_to(message, f"Penyetor dengan kata kunci '{kata_kunci}' tidak ditemukan.")
+        return
+
+
+    baris = [
+        f"• #{id_p} — {nama} | HP: {hp or '-'} | Alamat: {almt or '-'}"
+        for id_p, nama, hp, almt in rows
+    ]
+    bot.reply_to(message, "🔍 Hasil Pencarian Penyetor:\n" + "\n".join(baris), parse_mode="Markdown")
+
+
+
+
+def ubah_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
+    """
+    Mengubah data penyetor tanpa mengganti ID.
+    Format: /ubah_penyetor <id> | <nama_baru> | <no_hp> | <alamat>
+    """
+    teks = (message.text or "").replace("/ubah_penyetor", "", 1).strip()
+    bagian = [b.strip() for b in teks.split("|")]
+
+
+    if len(bagian) < 2 or not bagian[0].isdigit() or not bagian[1]:
+        bot.reply_to(
+            message,
+            "Format salah.\nGunakan: /ubah_penyetor <id> | <nama_baru> | <no_hp> | <alamat>",
+            parse_mode="Markdown",
+        )
+        return
+
+
+    id_penyetor = int(bagian[0])
+    nama_baru = bagian[1]
+    no_hp = bagian[2] if len(bagian) > 2 and bagian[2] else "-"
+    alamat = bagian[3] if len(bagian) > 3 and bagian[3] else "-"
+
 
     conn = koneksi_database()
     try:
@@ -92,47 +164,60 @@ def ubah_penyetor(
         cur.execute(
             """
             UPDATE penyetor
-            SET nama = ?, alamat = ?, no_telepon = ?
+            SET nama = ?, no_hp = ?, alamat = ?
             WHERE id_penyetor = ?
             """,
-            (nama_bersih, alamat, no_telepon, id_penyetor.strip()),
+            (nama_baru, no_hp, alamat, id_penyetor),
         )
         conn.commit()
         if cur.rowcount == 0:
-            return {"ok": False, "pesan": "Data penyetor tidak ditemukan."}
-        return {"ok": True, "pesan": "Data penyetor berhasil diperbarui."}
+            bot.reply_to(message, f"Penyetor #{id_penyetor} tidak ditemukan.")
+            return
     finally:
         conn.close()
 
 
-def hapus_penyetor(id_penyetor: str) -> dict[str, Any]:
+    bot.reply_to(message, f"✅ Data penyetor #{id_penyetor} berhasil diperbarui.", parse_mode="Markdown")
+
+
+
+
+def hapus_penyetor(bot: telebot.TeleBot, message: telebot.types.Message) -> None:
     """Menghapus penyetor hanya jika belum memiliki riwayat transaksi."""
-    id_bersih = id_penyetor.strip()
+    parts = (message.text or "").split()
+    if len(parts) != 2 or not parts[1].isdigit():
+        bot.reply_to(message, "Format salah. Gunakan: /hapus_penyetor <id_penyetor>", parse_mode="Markdown")
+        return
+
+
+    id_penyetor = int(parts[1])
     conn = koneksi_database()
     try:
         cur = conn.cursor()
-        cur.execute(
-            "SELECT 1 FROM setoran WHERE id_penyetor = ? LIMIT 1",
-            (id_bersih,),
-        )
+        cur.execute("SELECT 1 FROM setoran WHERE id_penyetor = ? LIMIT 1", (id_penyetor,))
         punya_setoran = cur.fetchone() is not None
 
-        cur.execute(
-            "SELECT 1 FROM penarikan WHERE id_penyetor = ? LIMIT 1",
-            (id_bersih,),
-        )
+
+        cur.execute("SELECT 1 FROM penarikan WHERE id_penyetor = ? LIMIT 1", (id_penyetor,))
         punya_penarikan = cur.fetchone() is not None
 
-        if punya_setoran or punya_penarikan:
-            return {
-                "ok": False,
-                "pesan": "Penyetor tidak bisa dihapus karena sudah punya riwayat transaksi.",
-            }
 
-        cur.execute("DELETE FROM penyetor WHERE id_penyetor = ?", (id_bersih,))
+        if punya_setoran or punya_penarikan:
+            bot.reply_to(
+                message,
+                f"❌ Penyetor #{id_penyetor} tidak bisa dihapus karena sudah memiliki riwayat transaksi.",
+                parse_mode="Markdown",
+            )
+            return
+
+
+        cur.execute("DELETE FROM penyetor WHERE id_penyetor = ?", (id_penyetor,))
         conn.commit()
         if cur.rowcount == 0:
-            return {"ok": False, "pesan": "Data penyetor tidak ditemukan."}
-        return {"ok": True, "pesan": "Data penyetor berhasil dihapus."}
+            bot.reply_to(message, f"Penyetor #{id_penyetor} tidak ditemukan.")
+            return
     finally:
         conn.close()
+
+
+    bot.reply_to(message, f"✅ Penyetor #{id_penyetor} berhasil dihapus.", parse_mode="Markdown")
