@@ -12,7 +12,7 @@ Sistem ini bertujuan untuk mempermudah pengurus dalam mengelola data penyetor, m
 
 Proses pencatatan setoran dan tabungan sampah membutuhkan pengelolaan data yang teratur agar transaksi setiap warga dapat tercatat dengan baik.
 
-Melalui Rongsok Care Bot, diharapkan proses pencatatan menjadi lebih praktis, terstruktur, dan mudah dipantau oleh pengurus maupun pengguna yang diberikan akses.
+Melalui Rongsok Care Bot, diharapkan proses pencatatan menjadi lebih praktis, terstruktur, dan mudah dipantau oleh pengurus.
 
 ## Tujuan
 
@@ -27,19 +27,19 @@ Melalui Rongsok Care Bot, diharapkan proses pencatatan menjadi lebih praktis, te
 - Pengelolaan data penyetor.
 - Pencatatan setoran sampah.
 - Pengelolaan kategori dan harga sampah.
-- Pencatatan tabungan warga.
+- Pencatatan saldo awal tabungan.
 - Pencatatan penarikan tabungan.
-- Informasi saldo warga.
+- Informasi saldo tabungan warga.
 - Riwayat transaksi dan laporan.
 
-*Catatan: Fitur-fitur di atas merupakan rencana pengembangan dan masih dalam tahap pengerjaan.*
+*Catatan: Fitur-fitur tersebut masih dalam tahap pengembangan dan dapat mengalami perubahan.*
 
 ## Teknologi yang Digunakan
 
 | Teknologi | Kegunaan |
 |---|---|
 | Python | Bahasa pemrograman |
-| pyTelegramBotAPI | Mengembangkan Telegram Bot |
+| python-telegram-bot | Mengembangkan Telegram Bot |
 | SQLite | Database penyimpanan data |
 | python-dotenv | Mengelola konfigurasi token |
 | Git & GitHub | Version control dan kolaborasi |
@@ -71,43 +71,173 @@ rongsok-care-bot/
 └── README.md
 ```
 
-## Anggota Kelompok
+## Panduan Instalasi
 
-1. Iyaz
-2. Faiz
-3. Yahya
+### 1. Persiapan
 
-## Cara Menjalankan Program
+Sebelum menjalankan proyek, pastikan perangkat sudah memiliki:
 
-1. Clone repository:
+- Python versi 3.10 atau lebih baru.
+- Git.
+- Visual Studio Code atau editor kode lainnya.
+- Akun Telegram.
+
+### 2. Clone Repository
+
+Buka terminal atau PowerShell, kemudian jalankan perintah berikut:
 
 ```bash
 git clone https://github.com/Yasy-yah/Setor-Rongsok.Care-BOT.git
 ```
 
-2. Masuk ke folder proyek:
+### 3. Masuk ke Folder Proyek
 
 ```bash
 cd Setor-Rongsok.Care-BOT
 ```
 
-3. Install library:
+### 4. Membuat Virtual Environment
+
+Virtual environment digunakan untuk memisahkan library proyek dari instalasi Python lainnya.
+
+```bash
+python -m venv venv
+```
+
+Aktifkan virtual environment.
+
+Untuk Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Jika berhasil, akan muncul tulisan `(venv)` pada bagian awal terminal.
+
+### 5. Install Library
+
+Pastikan virtual environment sudah aktif, kemudian jalankan:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Buat file `.env` berdasarkan `.env.example`, kemudian isi token Telegram Bot.
+Perintah tersebut akan menginstal seluruh library yang dibutuhkan oleh proyek.
 
-5. Jalankan program:
+### 6. Konfigurasi Token Telegram Bot
+
+Buat Telegram Bot melalui akun resmi Telegram BotFather.
+
+Langkah-langkah:
+
+1. Buka aplikasi Telegram.
+2. Cari akun **@BotFather**.
+3. Kirim perintah `/newbot`.
+4. Ikuti instruksi untuk menentukan nama dan username bot.
+5. Salin token API yang diberikan.
+
+Selanjutnya, buat file `.env` di folder utama proyek dengan menyalin isi `.env.example`.
+
+Contoh konfigurasi:
+
+```env
+BOT_TOKEN=masukkan_token_bot_di_sini
+ADMIN_IDS=123456789
+```
+
+Ganti nilai tersebut dengan token bot dan ID Telegram admin yang sebenarnya.
+
+**Penting:** Jangan membagikan token bot kepada orang lain dan jangan mengunggah file `.env` ke GitHub.
+
+### 7. Menjalankan Program
+
+Setelah konfigurasi selesai, jalankan perintah:
 
 ```bash
 python src/main.py
 ```
 
+Jika tidak terdapat kesalahan, bot akan berjalan dan siap digunakan melalui Telegram.
+
+## Cara Penggunaan Bot
+
+Rongsok Care Bot dirancang untuk digunakan oleh admin atau pengurus Bank Sampah Melati yang telah mendapatkan izin akses.
+
+### 1. Membuka Bot
+
+1. Buka aplikasi Telegram.
+2. Cari username Rongsok Care Bot.
+3. Tekan tombol **Start** atau kirim perintah `/start`.
+4. Bot akan memeriksa hak akses pengguna.
+5. Jika terdaftar sebagai admin, menu utama akan ditampilkan.
+
+### 2. Mengelola Data Penyetor
+
+Admin dapat menggunakan fitur pengelolaan penyetor untuk:
+
+- Menambahkan data penyetor baru.
+- Melihat data penyetor.
+- Mengelola informasi penyetor.
+
+Data penyetor digunakan sebagai identitas warga ketika melakukan transaksi setoran sampah.
+
+### 3. Mencatat Setoran Sampah
+
+Admin dapat melakukan pencatatan transaksi setoran dengan memasukkan informasi seperti:
+
+- Nama penyetor.
+- Kategori sampah.
+- Berat sampah.
+- Harga sampah per kilogram.
+
+Sistem kemudian menghitung nilai setoran berdasarkan berat dan harga sampah yang berlaku.
+
+### 4. Mengelola Harga Sampah
+
+Admin dapat mengelola harga berdasarkan kategori sampah.
+
+Pengelolaan harga diperlukan karena harga jual sampah dapat mengalami perubahan sesuai ketentuan Bank Sampah.
+
+### 5. Mengelola Tabungan
+
+Admin dapat melakukan pengelolaan tabungan warga, meliputi:
+
+- Input saldo awal.
+- Penambahan saldo dari transaksi setoran.
+- Pencatatan penarikan tabungan.
+- Pemeriksaan saldo tabungan.
+
+Saldo tabungan dihitung berdasarkan saldo awal, total setoran, dan total penarikan.
+
+### 6. Melihat Riwayat Transaksi
+
+Admin dapat melihat riwayat transaksi untuk mengetahui aktivitas penyetoran dan penarikan tabungan yang telah dicatat dalam sistem.
+
+## Hak Akses Pengguna
+
+Untuk menjaga keamanan data, sistem menerapkan pembatasan hak akses.
+
+| Pengguna | Hak Akses |
+|---|---|
+| Admin/Pengurus | Mengakses dan mengelola fitur bot |
+| Pengguna selain admin | Tidak dapat mengakses menu pengelolaan |
+
+Dengan demikian, seluruh proses pencatatan dan pengelolaan data dilakukan oleh admin yang telah terdaftar.
+
+## Cara Menghentikan Program
+
+Untuk menghentikan bot yang sedang berjalan, buka terminal tempat program dijalankan, kemudian tekan:
+
+```text
+CTRL + C
+```
+
+Program akan berhenti dan koneksi bot ditutup.
+
 ## Dokumentasi
 
 Dokumentasi perencanaan proyek tersedia di folder `docs/`, meliputi:
+
 - Hasil observasi mitra.
 - Hasil wawancara mitra.
 - Analisis kebutuhan sistem.
@@ -116,6 +246,12 @@ Dokumentasi perencanaan proyek tersedia di folder `docs/`, meliputi:
 ## Status Proyek
 
 **Dalam tahap pengembangan (Development).**
+
+## Anggota Kelompok
+
+1. Iyaz
+2. Faiz
+3. Yahya
 
 ---
 
